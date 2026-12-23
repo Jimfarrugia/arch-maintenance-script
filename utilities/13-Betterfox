@@ -8,8 +8,13 @@ RESET=$'\e[0m'
 TMP_DIR="$(mktemp -d)"
 DOTFILES_DIR="${HOME}/dotfiles"
 FIREFOX_DOTFILES_DIR="$DOTFILES_DIR/_unstowed/mozilla/firefox/profile.default-release"
-FIREFOX_PROFILE_BASE="${HOME}/.config/mozilla/firefox"
-FIREFOX_PROFILE_DIR=$(find "$FIREFOX_PROFILE_BASE" -maxdepth 1 -type d -name "*.default-release" | head -n 1)
+# Firefox 147+ uses the XDG path, but keeps using legacy ~/.mozilla when it exists (same precedence here)
+if [[ -d "${HOME}/.mozilla/firefox" ]]; then
+  FIREFOX_PROFILE_BASE="${HOME}/.mozilla/firefox"
+else
+  FIREFOX_PROFILE_BASE="${XDG_CONFIG_HOME:-${HOME}/.config}/mozilla/firefox"
+fi
+FIREFOX_PROFILE_DIR=$(find "$FIREFOX_PROFILE_BASE" -maxdepth 1 -type d -name "*.default-release" 2>/dev/null | head -n 1)
 
 BETTERFOX_URL="https://raw.githubusercontent.com/yokoffing/Betterfox/refs/heads/main/user.js"
 BETTERFOX_DOWNLOADED="${TMP_DIR}/betterfox.user.js"
@@ -96,7 +101,9 @@ if [[ -z "$PERSONAL_BLOCK" && -z "$SMOOTHFOX_BLOCK" ]]; then
 fi
 
 # Inject blocks into Betterfox user.js
-awk -v personal="$PERSONAL_BLOCK" -v smooth="$SMOOTHFOX_BLOCK" '
+# Blocks go via ENVIRON, not -v: awk -v would unescape backslashes (e.g. \" in JSON-valued prefs)
+PERSONAL_BLOCK="$PERSONAL_BLOCK" SMOOTHFOX_BLOCK="$SMOOTHFOX_BLOCK" awk '
+  BEGIN { personal = ENVIRON["PERSONAL_BLOCK"]; smooth = ENVIRON["SMOOTHFOX_BLOCK"] }
   function print_block(block) {
     if (block == "") return
     print ""
