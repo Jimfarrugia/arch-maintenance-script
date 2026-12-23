@@ -45,11 +45,21 @@ for pkg in plasma-desktop hyprland; do
   fi
 done
 
+# Lutris settings and library (KDE desktop only; close Lutris first)
+if [[ "$system" == "desktop" ]]; then
+  for name in lutris.conf pga.db games; do
+    LocalFiles["lutris/$name"]="${HOME}/.local/share/lutris/$name"
+  done
+fi
+
 # Get destination paths
 declare -A UnstowedDotfiles
 UnstowedDotfiles["fstab"]="${UNSTOWED_DIR}/fstab/${system}/fstab"
 UnstowedDotfiles["crontab"]="${UNSTOWED_DIR}/crontab/${system}/crontab"
 UnstowedDotfiles[".zsh_history"]="${UNSTOWED_DIR}/zsh_history/${system}/.zsh_history"
+for name in lutris.conf pga.db games; do
+  UnstowedDotfiles["lutris/$name"]="${UNSTOWED_DIR}/lutris/${system}/$name"
+done
 
 echo -e "\n${GREEN}These files in the dotfiles repo will be replaced with the files on your system:${RESET}"
 
@@ -81,13 +91,13 @@ if yes_no "Update dotfiles?"; then
 
     # Copy (use sudo if source isn't readable/writable by user)
     if [[ ! -r "$src" ]]; then
-      if sudo cp "$src" "$dest"; then
+      if sudo cp -RT "$src" "$dest"; then
         echo -e "${YELLOW}${key}${RESET} ${GREEN}updated.${RESET}"
       else
         echo -e "${RED}Failed to update ${key}.${RESET}"
       fi
     else
-      if cp "$src" "$dest"; then
+      if cp -RT "$src" "$dest"; then
         echo -e "${YELLOW}${key}${RESET} ${GREEN}updated.${RESET}"
       else
         echo -e "${RED}Failed to update ${key}.${RESET}"

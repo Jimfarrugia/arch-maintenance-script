@@ -9,6 +9,7 @@ REPOS=(
   "$HOME/Projects/arch-setup-script"
   "$HOME/Projects/arch-maintenance-script"
   "$HOME/Projects/theme-switcher"
+  "$HOME/Scripts"
   "$HOME/Gists/linux-notes"
 )
 
